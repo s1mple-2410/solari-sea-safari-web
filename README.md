@@ -1,141 +1,160 @@
-# Solari Sea Safari
+# Solari Sea Safari Dubai — Official Website & Booking Platform
 
-Solari Sea Safari is the booking website for a full day sea and beach experience
-at JBR, Dubai. Guests take a coastal boat journey, spend the evening at a
-beachside camp, and book and pay for the day online.
+Welcome! This repository contains the complete **Solari Sea Safari Dubai** web application — featuring the flagship **Full Day Experience (AED 500)** at JBR, Dubai, live slot availability, guest enquiry handling, and Stripe-verified online booking.
 
-This is a clean rebuild of the public site as one Next.js app, built to run on
-Cloudflare. The homepage tells the story with video and photography, and the
-booking flow saves a reservation to a Cloudflare D1 database and confirms it after
-payment.
+- **Home & Experience (`/`)** — Editorial showcase of the Full Day Experience, inclusions, 4-step coastal-to-camp journey, JBR meeting location, gallery, and verified FAQs.
+- **Contact & Support (`/contact`)** — Direct JBR channels (Phone, WhatsApp, Email) and segmented enquiry forms (`General Enquiry`, `Booking Enquiry`, `Report an Issue`) stored in the database.
+- **5-Step Checkout (`/checkout`)** — Live date & check-in slot selection (`10:00`, `15:00`, `16:00` GST), automatic AED total calculation, guest details, and server-verified Stripe payment confirmation.
 
-Live: https://solari-sea-safari.pages.dev
+---
 
-## The experience
+## Inside This Folder
 
-One price, AED 500 per person, covers the full day: beach bed and umbrella, the
-sea safari boat journey, a buffet dinner, live entertainment, and soft drinks.
-The site presents the day in four moments, from the water to the evening camp.
-
-## How it works
-
-The site is a single Next.js app that runs on Cloudflare Pages. The pages and the
-API routes run on the Cloudflare edge. The booking and contact forms call the API
-routes, and those routes read and write a Cloudflare D1 database (SQLite).
-
-Payment runs through Stripe, and a booking only becomes confirmed when Stripe
-sends back a verified webhook.
-
+```text
+.
+├── prisma/
+│   ├── schema.prisma   # Database schema (Slot, Booking, Enquiry)
+│   └── seed.mjs        # Seeds 30 days of check-in slots (10:00, 15:00, 16:00 GST)
+├── public/
+│   └── assets/         # Optimized WebP photography for JBR, sea safari & beach camp
+├── src/
+│   ├── app/
+│   │   ├── api/        # Backend routes (slots, bookings, payments, webhooks, enquiries, admin)
+│   │   ├── checkout/   # 5-step booking & Stripe payment flow
+│   │   ├── contact/    # Contact & Support page with 3 enquiry types
+│   │   ├── globals.css # Brand design tokens (#FFFFFF, #101820, #167C91)
+│   │   ├── layout.tsx  # Manrope font, OpenGraph, Twitter & SEO metadata
+│   │   └── page.tsx    # Homepage & Schema.org JSON-LD structured data
+│   ├── components/     # Header, Footer, and FAQ accordion
+│   └── lib/            # Verified business config (site.ts), Prisma client, Stripe & Email helpers
+├── .env.example        # Environment variables template
+├── next.config.mjs     # Standalone Next.js configuration
+├── package.json        # Dependencies and scripts
+└── README.md           # You are reading this file
 ```
-Browser  ->  Next.js on Cloudflare (pages + edge API)  ->  D1 database
-          <-                                            <-
-Stripe   ->  webhook  ->  booking confirmed  ->  email hook
-```
 
-## What you need
+---
 
-- Node.js 18.18 or newer to run the app
-- A Cloudflare account to deploy
-- `wrangler`, the Cloudflare CLI, which is already a dev dependency
+## Step-by-Step: Run on Your Computer (Local)
 
-## Run it
+You need **Node.js (version 20 or newer)** installed on your computer.
 
-Open a terminal in the project folder.
+### On Windows (PowerShell or Command Prompt)
 
-Install once:
+1. Download or clone the repository:
+   ```powershell
+   git clone https://github.com/s1mple-2410/solari-sea-safari-web.git
+   cd solari-sea-safari-web
+   ```
+2. Install dependencies:
+   ```powershell
+   npm.cmd install
+   ```
+3. Create your local environment file:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+4. Initialize the local SQLite database and seed 30 days of check-in slots:
+   ```powershell
+   npx.cmd prisma db push
+   npm.cmd run db:seed
+   ```
+5. Start the local server:
+   ```powershell
+   npm.cmd run dev
+   ```
+6. Open in your browser:
+   - **Website:** `http://localhost:3000`
+   - **Contact & Support:** `http://localhost:3000/contact`
+   - **Checkout:** `http://localhost:3000/checkout`
 
-```powershell
+*(Tip: On Command Prompt (`cmd.exe`), you can type `npm` and `npx` instead of `npm.cmd` and `npx.cmd`.)*
+
+---
+
+### On Mac or Linux
+
+1. Open Terminal and run:
+   ```bash
+   git clone https://github.com/s1mple-2410/solari-sea-safari-web.git
+   cd solari-sea-safari-web
+   npm install
+   cp .env.example .env
+   npx prisma db push
+   npm run db:seed
+   ```
+2. Start the development server:
+   ```bash
+   npm run dev
+   ```
+3. Open `http://localhost:3000` in your browser.
+
+---
+
+## Settings File (`.env`) — Only What You Need
+
+On your own computer, SQLite (`file:./dev.db`) works immediately out of the box. When enabling live payments, emails, or deploying online, configure these variables in `.env`:
+
+| Name | Required? | Example | What it does |
+|---|---|---|---|
+| `DATABASE_URL` | Required | `file:./dev.db` | Local SQLite path (or `postgresql://...` in production) |
+| `NEXT_PUBLIC_SITE_URL` | Needed when live | `https://solariseasafari.ae` | Public site URL used for SEO canonicals & metadata |
+| `STRIPE_SECRET_KEY` | For card payments | `sk_live_...` / `sk_test_...` | Server-side Stripe API key (never exposed to browser) |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | For card payments | `pk_live_...` / `pk_test_...` | Client-side Stripe Elements publishable key |
+| `STRIPE_WEBHOOK_SECRET` | For Stripe webhooks | `whsec_...` | Verifies Stripe webhook signatures on `/api/webhooks/stripe` |
+| `SMTP_HOST` / `SMTP_PORT` | Optional | `smtp.gmail.com` / `587` | SMTP server for booking confirmation emails |
+| `SMTP_USER` / `SMTP_PASS` | Optional | `bookings@solariseasafari.ae` | SMTP login credentials (logs to console if unset) |
+| `EMAIL_FROM` | Optional | `Solari Sea Safari <bookings@solariseasafari.ae>` | Sender address for confirmation emails |
+| `ADMIN_TOKEN` | For Admin APIs | `your-secure-random-token` | Bearer token protecting `/api/admin/bookings` and `/api/admin/enquiries` |
+
+> **Payment Security Note:** Booking confirmation never runs client-side or uses fake payment success. Bookings remain `PENDING` until Stripe PaymentIntent status is verified server-side via `/api/payments/verify` or `/api/webhooks/stripe`.
+
+---
+
+## Admin API Endpoints (Token-Protected)
+
+Use `Authorization: Bearer <ADMIN_TOKEN>` to manage bookings and guest enquiries:
+
+- `GET /api/admin/bookings` — List recent bookings
+- `PATCH /api/admin/bookings` — Update booking status (`PENDING`, `CONFIRMED`, `CANCELLED`, `REFUNDED`)
+- `GET /api/admin/enquiries` — List submitted general, booking, and issue enquiries
+
+---
+
+## How to Put It Online (Hosting Guides)
+
+> **Database Note for Serverless Hosts:** Local SQLite (`file:./dev.db`) resets on serverless/ephemeral hosts like Vercel or Netlify. For production deployment, switch `provider = "postgresql"` in `prisma/schema.prisma`, set `DATABASE_URL` to a managed Postgres database (e.g., Supabase, Neon, RDS, or Cloud SQL), and run `npx prisma db push && npm run db:seed`.
+
+### 1. Host on Vercel (Recommended)
+
+1. Push this repository to GitHub.
+2. Go to [Vercel.com](https://vercel.com), click **Add New Project**, and import `s1mple-2410/solari-sea-safari-web`.
+3. Add your production environment variables (`DATABASE_URL`, `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_SITE_URL`, `ADMIN_TOKEN`).
+4. Click **Deploy**.
+
+### 2. Host on Netlify
+
+1. Log in to [Netlify.com](https://app.netlify.com) and click **Add new site → Import from Git**.
+2. Set **Build command** to `npm run build` and **Publish directory** to `.next`.
+3. Add your environment variables under **Site configuration → Environment variables** and deploy.
+
+### 3. Host on VPS / Docker / Railway / Render
+
+On any Linux server (Ubuntu, DigitalOcean, Railway, Render) with Node 20+:
+
+```bash
 npm install
+npx prisma db push
+npm run db:seed
+npm run build
+npm run start
 ```
 
-Create the local database and fill it with bookable dates:
+*(You can run it with **PM2** (`pm2 start npm --name solari -- start`) behind **Nginx** pointing your domain to port `3000`.)*
 
-```powershell
-npm run db:local
-```
+### 4. Host on cPanel (Node.js App)
 
-Start the site:
-
-```powershell
-npm run dev
-```
-
-Now open http://localhost:3000 in your browser. The homepage, the booking page at
-`/checkout`, and the contact page at `/contact` all work right away. In local
-development the D1 database is a local file, managed by wrangler, and the seed adds
-two check-in times a day for the next three weeks.
-
-With no Stripe keys set, the site still runs. Bookings are saved as pending, and
-email confirmations are logged to the server console instead of being sent.
-
-## Settings
-
-Local settings and secrets go in a `.dev.vars` file. Copy the example and fill in
-what you have:
-
-```powershell
-Copy-Item .dev.vars.example .dev.vars
-```
-
-| Setting | What it does |
-|---|---|
-| `STRIPE_SECRET_KEY` | turns on Stripe payment |
-| `STRIPE_WEBHOOK_SECRET` | verifies the webhook that confirms a booking |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | the public key the browser uses |
-| `EMAIL_WEBHOOK_URL` | a URL that receives confirmation emails to send |
-
-For production, set the same values as secrets on the Pages project with
-`wrangler pages secret put NAME`.
-
-## Deploy
-
-The database is created once, then the site is built and deployed.
-
-Create the database (once), and apply the schema and seed to it:
-
-```powershell
-npx wrangler d1 create solari-db
-npm run db:remote
-```
-
-Put the database id from the create step into `wrangler.toml`.
-
-Build and deploy:
-
-```powershell
-npm run deploy
-```
-
-Note: the Cloudflare build step uses Vercel's build under the hood, which does not
-run on Windows. On Windows, run the build and deploy from WSL (Windows Subsystem
-for Linux). On macOS and Linux it runs directly.
-
-## Folders
-
-| Folder | What is inside |
-|---|---|
-| `src/app/` | the pages and the edge API routes |
-| `src/components/` | the header, footer, hero and FAQ |
-| `src/lib/` | site content, the D1 helper, Stripe and email helpers |
-| `db/` | the database schema and the seed |
-| `public/assets/` | the images, video and fonts |
-
-## Pages and API
-
-| Path | What it is |
-|---|---|
-| `/` | the homepage |
-| `/checkout` | pick a date and time, enter details, reserve |
-| `/contact` | contact and support form |
-| `GET /api/slots` | list upcoming dates and remaining places |
-| `POST /api/bookings` | create a pending booking, with a capacity check |
-| `POST /api/enquiries` | save a contact message |
-| `POST /api/webhooks/stripe` | the only place a booking becomes confirmed |
-
-## Notes
-
-A booking is created as pending and holds a place in its slot. The capacity check
-and the insert run in one atomic SQL statement, so a slot cannot be overbooked
-even without an interactive transaction. Payment and the final confirmed status
-come through the Stripe webhook, which checks the signature before it changes
-anything.
+1. Clone or upload this repository to your server folder (e.g., `/home/yourname/solari-sea-safari-web`).
+2. Open **cPanel → Setup Node.js App** (Node 20 or 22) and point the Application Root to your folder.
+3. Add your `.env` variables in cPanel's **Environment variables** section.
+4. Run `npm install && npx prisma db push && npm run db:seed && npm run build` in cPanel Terminal, then restart the app.

@@ -3,98 +3,117 @@ import { SITE } from '@/lib/site';
 
 export default function Footer() {
   return (
-    <footer className="bg-navy text-white/65">
-      <div className="container-shell grid gap-12 py-16 md:grid-cols-4">
+    <footer className="bg-navy text-white/75">
+      <div className="container-shell grid gap-12 py-20 md:grid-cols-4">
         <div>
-          <p className="font-display text-xl font-medium tracking-[0.35em] text-white">SOLARI</p>
-          <p className="mt-1 text-[10px] uppercase tracking-widest2">Sea Safari · JBR, Dubai</p>
-          <p className="mt-5 max-w-xs text-sm leading-relaxed">{SITE.addressNote}</p>
+          <p className="text-base font-bold tracking-[0.22em] text-white uppercase">Solari Sea Safari</p>
+          <p className="mt-4 text-sm leading-relaxed text-white/65">{SITE.addressNote}</p>
         </div>
+
         <div>
-          <p className="mb-4 text-[11px] font-semibold uppercase tracking-widest2 text-white/40">
-            Contact
-          </p>
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-white/45">Contact</p>
           <ul className="space-y-2.5 text-sm">
             <li>
-              <a href={`tel:${SITE.phone}`} className="hover:text-white">
+              <a href={`tel:${SITE.phone}`} className="transition-colors hover:text-white tabular-nums">
                 {SITE.phoneDisplay}
               </a>
             </li>
             <li>
-              <a href={`https://wa.me/${SITE.whatsapp}`} className="hover:text-white">
-                WhatsApp us
+              <a
+                href={`https://wa.me/${SITE.whatsapp}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition-colors hover:text-white"
+              >
+                WhatsApp Concierge
               </a>
             </li>
             <li>
-              <a href={`mailto:${SITE.email}`} className="hover:text-white">
+              <a href={`mailto:${SITE.email}`} className="transition-colors hover:text-white">
                 {SITE.email}
               </a>
             </li>
             <li>
-              <a href={SITE.instagram} className="hover:text-white">
+              <a
+                href={SITE.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition-colors hover:text-white"
+              >
                 Instagram
               </a>
             </li>
           </ul>
         </div>
+
         <div>
-          <p className="mb-4 text-[11px] font-semibold uppercase tracking-widest2 text-white/40">
-            Explore
-          </p>
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-white/45">Navigation</p>
           <ul className="space-y-2.5 text-sm">
             <li>
-              <Link href="/" className="hover:text-white">
+              <Link href="/" className="transition-colors hover:text-white">
                 Home
               </Link>
             </li>
             <li>
-              <Link href="/#experience" className="hover:text-white">
-                The experience
+              <Link href="/#experience" className="transition-colors hover:text-white">
+                Full Day Experience
               </Link>
             </li>
             <li>
-              <Link href="/#gallery" className="hover:text-white">
-                Gallery
+              <Link href="/contact" className="transition-colors hover:text-white">
+                Contact &amp; Support
               </Link>
             </li>
             <li>
-              <Link href="/contact" className="hover:text-white">
-                Contact
-              </Link>
-            </li>
-            <li>
-              <Link href="/checkout" className="hover:text-white">
-                Reserve
+              <Link href="/checkout" className="transition-colors hover:text-white">
+                Book Now — AED 500
               </Link>
             </li>
           </ul>
         </div>
+
         <div>
-          <p className="mb-4 text-[11px] font-semibold uppercase tracking-widest2 text-white/40">
-            Policies
-          </p>
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-white/45">Policies</p>
           <ul className="space-y-2.5 text-sm">
             <li>
-              <a href="https://solariseasafari.ae/booking-policy" className="hover:text-white">
-                Cancellation policy
+              <a
+                href="https://solariseasafari.ae/booking-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition-colors hover:text-white"
+              >
+                Cancellation Policy
               </a>
             </li>
             <li>
-              <a href="https://solariseasafari.ae/booking-policy" className="hover:text-white">
-                Terms &amp; conditions
+              <a
+                href="https://solariseasafari.ae/booking-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition-colors hover:text-white"
+              >
+                Terms &amp; Conditions
               </a>
             </li>
             <li>
-              <a href="https://solariseasafari.ae/booking-policy" className="hover:text-white">
-                Privacy
+              <a
+                href="https://solariseasafari.ae/booking-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition-colors hover:text-white"
+              >
+                Privacy Policy
               </a>
             </li>
           </ul>
         </div>
       </div>
-      <div className="border-t border-white/10 py-6 text-center text-xs text-white/40">
-        © {new Date().getFullYear()} Solari Sea Safari, JBR Dubai. Free cancellation up to 24h before
-        start (GST).
+
+      <div className="border-t border-white/10 py-6">
+        <div className="container-shell flex flex-col justify-between gap-3 text-xs text-white/45 md:flex-row">
+          <p>© {new Date().getFullYear()} Solari Sea Safari · JBR, Dubai, UAE.</p>
+          <p>Full payment required to confirm · Free cancellation up to 24h before start (GST).</p>
+        </div>
       </div>
     </footer>
   );

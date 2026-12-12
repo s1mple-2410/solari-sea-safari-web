@@ -1,0 +1,53 @@
+// Solari Sea Safari — database schema
+// Dev: SQLite. Production: change provider to "postgresql" and set DATABASE_URL.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Slot {
+  id        String    @id @default(cuid())
+  date      String    // YYYY-MM-DD
+  time      String    // e.g. "16:00" GST check-in
+  capacity  Int       @default(40)
+  bookings  Booking[]
+  @@unique([date, time])
+}
+
+model Booking {
+  id               String   @id @default(cuid())
+  ref              String   @unique
+  packageName      String   @default("Full Day Experience")
+  date             String
+  time             String
+  adults           Int
+  children         Int      @default(0)
+  totalAmount      Int      // in fils? no — AED, whole dirhams (prices are round: 500)
+  currency         String   @default("AED")
+  status           String   @default("PENDING") // PENDING | CONFIRMED | CANCELLED | REFUNDED
+  paymentIntentId  String?  @unique
+  name             String
+  email            String
+  phone            String
+  country          String?
+  requests         String?
+  createdAt        DateTime @default(now())
+  slot             Slot     @relation(fields: [slotId], references: [id])
+  slotId           String
+}
+
+model Enquiry {
+  id        String   @id @default(cuid())
+  type      String   // GENERAL | BOOKING | COMPLAINT
+  name      String
+  email     String
+  phone     String?
+  bookingRef String?
+  message   String
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+}

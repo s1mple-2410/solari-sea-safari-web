@@ -1,35 +1,38 @@
 import { NextResponse } from 'next/server';
-import { getDB } from '@/lib/db';
+import { ensureSlotsSeeded, prisma } from '@/lib/db';
 
-export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
-type SlotRow = { id: string; date: string; time: string; remaining: number };
-
-// GET /api/slots — upcoming slots with remaining capacity.
 export async function GET() {
-  const db = getDB();
-  const today = new Date().toISOString().slice(0, 10);
+  try {
+    await ensureSlotsSeeded();
+    const todayStr = new Date().toISOString().slice(0, 10);
 
-  const { results } = await db
-    .prepare(
-      `SELECT s.id, s.date, s.time,
-              s.capacity - COALESCE(
-                (SELECT SUM(b.adults + b.children) FROM Booking b
-                 WHERE b.slotId = s.id AND b.status IN ('PENDING','CONFIRMED')), 0) AS remaining
-       FROM Slot s
-       WHERE s.date >= ?1
-       ORDER BY s.date ASC, s.time ASC`,
-    )
-    .bind(today)
-    .all<SlotRow>();
+    const slots = await prisma.slot.findMany({
+      where: { date: { gte: todayStr } },
+      orderBy: [{ date: 'asc' }, { time: 'asc' }],
+      include: {
+        bookings: {
+          where: { status: { in: ['PENDING', 'CONFIRMED'] } },
+          select: { adults: true, children: true },
+        },
+      },
+    });
 
-  const slots = (results ?? []).map((r) => ({
-    id: r.id,
-    date: r.date,
-    time: r.time,
-    remaining: Math.max(0, Number(r.remaining)),
-  }));
+    const formatted = slots.map(slot => {
+      const bookedGuests = slot.bookings.reduce((sum, b) => sum + b.adults + b.children, 0);
+      return {
+        id: slot.id,
+        date: slot.date,
+        time: slot.time,
+        capacity: slot.capacity,
+        remaining: Math.max(0, slot.capacity - bookedGuests),
+      };
+    });
 
-  return NextResponse.json({ slots });
+    return NextResponse.json({ slots: formatted });
+  } catch (err) {
+    console.error('[GET /api/slots]', err);
+    return NextResponse.json({ error: 'Unable to load available time slots.' }, { status: 500 });
+  }
 }

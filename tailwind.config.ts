@@ -1,35 +1,23 @@
 import type { Config } from 'tailwindcss';
 
 const config: Config = {
-  content: ['./src/**/*.{ts,tsx}'],
+  content: [
+    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+  ],
   theme: {
     extend: {
       colors: {
-        navy: {
-          DEFAULT: '#081220',
-          soft: '#0E2234',
-        },
-        gold: {
-          DEFAULT: '#C6A15B',
-          dark: '#A9863F',
-        },
-        mist: '#F4F1EA',
-        // the original markup uses `ocean` for the accent; keep it mapped
-        // to the gold so existing class names stay valid.
+        navy: '#101820',
         ocean: {
-          DEFAULT: '#C6A15B',
-          dark: '#A9863F',
+          DEFAULT: '#167C91',
+          dark: '#116273',
         },
+        mist: '#F6F8F9',
       },
       fontFamily: {
-        sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'Helvetica', 'Arial', 'sans-serif'],
-        display: ['var(--font-display)', 'Cormorant', 'Georgia', 'serif'],
-      },
-      letterSpacing: {
-        widest2: '0.25em',
-      },
-      maxWidth: {
-        shell: '80rem',
+        sans: ['var(--font-manrope)', 'system-ui', '-apple-system', 'sans-serif'],
       },
     },
   },

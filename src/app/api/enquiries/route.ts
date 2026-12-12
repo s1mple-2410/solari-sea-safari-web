@@ -1,41 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDB, rowId } from '@/lib/db';
+import { prisma } from '@/lib/db';
 
-export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
-// POST /api/enquiries — store a contact or support message.
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
-  if (!body) return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
+  if (!body) {
+    return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
+  }
 
   const { type, name, email, phone, bookingRef, message } = body as Record<string, unknown>;
+  const enquiryType = String(type || 'GENERAL').toUpperCase();
 
   if (!name || !email || !message) {
-    return NextResponse.json({ error: 'Name, email and message are required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Name, email, and message are required.' }, { status: 400 });
   }
   if (!/^\S+@\S+\.\S+$/.test(String(email))) {
     return NextResponse.json({ error: 'Invalid email address.' }, { status: 400 });
   }
+  if (!['GENERAL', 'BOOKING', 'COMPLAINT'].includes(enquiryType)) {
+    return NextResponse.json({ error: 'Invalid enquiry type.' }, { status: 400 });
+  }
 
-  const db = getDB();
-  const kind = ['GENERAL', 'BOOKING', 'COMPLAINT'].includes(String(type)) ? String(type) : 'GENERAL';
+  const enquiry = await prisma.enquiry.create({
+    data: {
+      type: enquiryType,
+      name: String(name).slice(0, 120),
+      email: String(email).slice(0, 120),
+      phone: phone ? String(phone).slice(0, 40) : null,
+      bookingRef: bookingRef ? String(bookingRef).slice(0, 40) : null,
+      message: String(message).slice(0, 2000),
+    },
+  });
 
-  await db
-    .prepare(
-      `INSERT INTO Enquiry (id, type, name, email, phone, bookingRef, message)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
-    )
-    .bind(
-      rowId('eq'),
-      kind,
-      String(name).slice(0, 120),
-      String(email).slice(0, 120),
-      phone ? String(phone).slice(0, 40) : null,
-      bookingRef ? String(bookingRef).slice(0, 40) : null,
-      String(message).slice(0, 2000),
-    )
-    .run();
-
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ enquiry: { id: enquiry.id, status: enquiry.status } });
 }

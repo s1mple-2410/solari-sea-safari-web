@@ -1,28 +1,23 @@
 import Stripe from 'stripe';
 
-// Stripe client configured for the Cloudflare Workers runtime: it uses the
-// fetch-based HTTP client instead of Node's http module. Returns null when no
-// secret key is set, so the app still runs without Stripe.
+let stripeInstance: Stripe | null = null;
+
 export function getStripe(): Stripe | null {
   const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) return null;
-  return new Stripe(key, {
-    apiVersion: '2024-06-20',
-    httpClient: Stripe.createFetchHttpClient(),
-  });
-}
-
-// Web Crypto provider for verifying webhook signatures on the edge.
-export function stripeCrypto() {
-  return Stripe.createSubtleCryptoProvider();
-}
-
-// Short, human-friendly booking reference, e.g. "SOL-7F3K9Q".
-export function bookingRef(): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let out = '';
-  for (let i = 0; i < 6; i++) {
-    out += alphabet[Math.floor(Math.random() * alphabet.length)];
+  if (!key || key === 'sk_test_...' || !key.startsWith('sk_')) {
+    return null;
   }
-  return `SOL-${out}`;
+  if (!stripeInstance) {
+    stripeInstance = new Stripe(key);
+  }
+  return stripeInstance;
+}
+
+export function bookingRef(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let suffix = '';
+  for (let i = 0; i < 6; i++) {
+    suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return `SOL-${suffix}`;
 }

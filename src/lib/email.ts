@@ -1,4 +1,6 @@
-type Confirmation = {
+import nodemailer from 'nodemailer';
+
+interface ConfirmationEmailPayload {
   ref: string;
   name: string;
   date: string;
@@ -7,32 +9,47 @@ type Confirmation = {
   children: number;
   total: number;
   currency: string;
-};
+}
 
-// Sends a booking confirmation. On the Workers runtime there is no SMTP, so
-// this POSTs to an email webhook when EMAIL_WEBHOOK_URL is set (for example a
-// Make/Zapier hook or an email API), and otherwise just logs the confirmation.
-export async function sendConfirmationEmail(to: string, b: Confirmation) {
-  const guests = b.adults + b.children;
-  const payload = {
-    to,
-    subject: `Your Solari Sea Safari booking — ${b.ref}`,
-    booking: { ...b, guests },
-  };
+export async function sendConfirmationEmail(to: string, booking: ConfirmationEmailPayload): Promise<void> {
+  const host = process.env.SMTP_HOST;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  const from = process.env.EMAIL_FROM || 'Solari Sea Safari <bookings@solariseasafari.ae>';
 
-  const hook = process.env.EMAIL_WEBHOOK_URL;
-  if (!hook) {
-    console.log('[email] EMAIL_WEBHOOK_URL not set — confirmation logged only:', payload);
+  if (!host || !user || !pass) {
+    console.info('[Solari Email] SMTP not configured — confirmation logged:', {
+      to,
+      ref: booking.ref,
+      date: booking.date,
+      time: booking.time,
+      total: `${booking.currency} ${booking.total}`,
+    });
     return;
   }
 
-  try {
-    await fetch(hook, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-  } catch (err) {
-    console.error('[email] failed to post confirmation:', err);
-  }
+  const transporter = nodemailer.createTransport({
+    host,
+    port: Number(process.env.SMTP_PORT || 587),
+    secure: Number(process.env.SMTP_PORT || 587) === 465,
+    auth: { user, pass },
+  });
+
+  await transporter.sendMail({
+    from,
+    to,
+    subject: `Solari Sea Safari — Booking Confirmed (${booking.ref})`,
+    text: [
+      `Dear ${booking.name},`,
+      '',
+      `Your Solari Sea Safari Full Day Experience is confirmed.`,
+      `Reference: ${booking.ref}`,
+      `Date: ${booking.date}`,
+      `Check-in: ${booking.time} GST`,
+      `Guests: ${booking.adults} adult(s), ${booking.children} child(ren)`,
+      `Total Paid: ${booking.currency} ${booking.total}`,
+      '',
+      'Meeting Point: Beside the Sheraton beachfront at JBR, Dubai.',
+    ].join('\n'),
+  });
 }

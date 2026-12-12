@@ -1,14 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDB, rowId } from '@/lib/db';
+import { prisma } from '@/lib/db';
 import { bookingRef } from '@/lib/stripe';
 import { SITE } from '@/lib/site';
 
-export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
-// POST /api/bookings — create a PENDING booking.
-// The capacity check and insert run in one atomic statement, so a slot
-// cannot be overbooked even without an interactive transaction.
+// POST /api/bookings — create a PENDING booking (payment verification happens via /api/payments/intent + /api/payments/verify or webhook)
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
@@ -16,59 +13,70 @@ export async function POST(req: NextRequest) {
   const { slotId, adults, children, name, email, phone, country, requests } = body as Record<string, unknown>;
   const adultsN = Number(adults);
   const childrenN = Number(children || 0);
-  const guests = adultsN + childrenN;
 
   if (!slotId || !name || !email || !phone) {
     return NextResponse.json({ error: 'Missing required fields: slotId, name, email, phone.' }, { status: 400 });
   }
-  if (!Number.isInteger(adultsN) || adultsN < 1 || adultsN > 20 || childrenN < 0 || childrenN > 10) {
+  if (!Number.isInteger(adultsN) || adultsN < 1 || adultsN > 20 || !Number.isInteger(childrenN) || childrenN < 0 || childrenN > 10) {
     return NextResponse.json({ error: 'Invalid guest numbers.' }, { status: 400 });
   }
   if (!/^\S+@\S+\.\S+$/.test(String(email))) {
     return NextResponse.json({ error: 'Invalid email address.' }, { status: 400 });
   }
 
-  const db = getDB();
+  try {
+    const booking = await prisma.$transaction(async tx => {
+      const slot = await tx.slot.findUnique({ where: { id: String(slotId) } });
+      if (!slot) throw new Error('SLOT_NOT_FOUND');
 
-  const slot = await db.prepare('SELECT id FROM Slot WHERE id = ?1').bind(String(slotId)).first();
-  if (!slot) return NextResponse.json({ error: 'Selected time slot was not found.' }, { status: 404 });
+      const agg = await tx.booking.aggregate({
+        _sum: { adults: true, children: true },
+        where: { slotId: slot.id, status: { in: ['PENDING', 'CONFIRMED'] } },
+      });
+      const bookedGuests = (agg._sum.adults ?? 0) + (agg._sum.children ?? 0);
+      if (bookedGuests + adultsN + childrenN > slot.capacity) {
+        throw new Error('SLOT_FULL');
+      }
 
-  const id = rowId('bk');
-  const ref = bookingRef();
-  const total = SITE.experience.price * guests;
+      return tx.booking.create({
+        data: {
+          ref: bookingRef(),
+          slotId: slot.id,
+          date: slot.date,
+          time: slot.time,
+          adults: adultsN,
+          children: childrenN,
+          totalAmount: SITE.experience.price * (adultsN + childrenN),
+          name: String(name).trim().slice(0, 120),
+          email: String(email).trim().slice(0, 120),
+          phone: String(phone).trim().slice(0, 40),
+          country: country ? String(country).trim().slice(0, 60) : null,
+          requests: requests ? String(requests).trim().slice(0, 1000) : null,
+        },
+      });
+    });
 
-  const res = await db
-    .prepare(
-      `INSERT INTO Booking (id, ref, date, time, adults, children, totalAmount, name, email, phone, country, requests, slotId)
-       SELECT ?1, ?2, s.date, s.time, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, s.id
-       FROM Slot s
-       WHERE s.id = ?11
-         AND (s.capacity - COALESCE(
-               (SELECT SUM(adults + children) FROM Booking
-                WHERE slotId = s.id AND status IN ('PENDING','CONFIRMED')), 0)) >= ?12`,
-    )
-    .bind(
-      id,
-      ref,
-      adultsN,
-      childrenN,
-      total,
-      String(name).slice(0, 120),
-      String(email).slice(0, 120),
-      String(phone).slice(0, 40),
-      country ? String(country).slice(0, 60) : null,
-      requests ? String(requests).slice(0, 1000) : null,
-      String(slotId),
-      guests,
-    )
-    .run();
-
-  if (!res.meta.changes) {
-    return NextResponse.json(
-      { error: 'Sorry, this time slot just sold out. Please pick another time.' },
-      { status: 409 },
-    );
+    return NextResponse.json({
+      booking: {
+        ref: booking.ref,
+        date: booking.date,
+        time: booking.time,
+        adults: booking.adults,
+        children: booking.children,
+        total: booking.totalAmount,
+        currency: booking.currency,
+        status: booking.status,
+      },
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : '';
+    if (msg === 'SLOT_NOT_FOUND') {
+      return NextResponse.json({ error: 'Selected time slot was not found.' }, { status: 404 });
+    }
+    if (msg === 'SLOT_FULL') {
+      return NextResponse.json({ error: 'Sorry, this time slot does not have enough capacity remaining.' }, { status: 409 });
+    }
+    console.error('[POST /api/bookings]', e);
+    return NextResponse.json({ error: 'Unable to save booking.' }, { status: 500 });
   }
-
-  return NextResponse.json({ booking: { ref, total, currency: 'AED' } });
 }
